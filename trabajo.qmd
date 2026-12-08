@@ -1,0 +1,73 @@
+---
+title: "Evolución y Análisis Deuda Pública Europea"   #- CAMBIALO !!!
+description: |
+  Análisis temporal de la deuda pública de los paises europeos relacionando dicha variable con la renta y el crecimiento económico
+author:                                       #- CAMBIALO !!! vuestros nombres (individual: solo el tuyo)
+  - name: Jordi Sanz Garcia
+    affiliation: Universitat de València
+  - name: Alejandro Giménez Llopis
+    affiliation: Universitat de València
+  - name: Álvaro Fernádez Ibáñez
+    affiliation: Universitat de València
+  - name: Joan Gironés Barberá
+    affiliation: Universitat de València
+date: 2026-12-04                              #- CAMBIALO !!! (formato YYYY-MM-DD)
+title-block-banner: true                      #- {true, false}
+toc-location: left                            #- el índice a la izquierda {left, right}
+---
+
+<!-- esto es un ejemplo: cambiadlo por vuestro trabajo, pero mantened la estructura:
+     resumen, introducción, datos, resultados, conclusiones y bibliografía -->
+
+## Resumen
+
+
+
+## Introducción
+
+
+
+
+## Las preguntas
+
+
+
+## Datos
+
+
+
+
+## Resultados
+
+
+
+
+## Gráfico
+
+
+
+## Tabla
+
+
+
+
+## Interactivo
+
+
+
+## Extra: tablas, gráficos y mapas más vistosos
+
+
+
+## Conclusiones
+
+
+
+## Bibliografía
+
+<!-- las referencias se escriben a mano: en el texto, (Autor, año), y aquí el listado, por orden alfabético -->
+
+
+<br>
+
+

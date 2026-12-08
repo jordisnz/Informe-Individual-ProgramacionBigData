@@ -1,0 +1,95 @@
+/* my_estilos.css: el CSS de vuestra web
+   Lo que pongáis aquí cambia el aspecto de la web.
+   Para probar: cambiad un valor, guardad, volved a hacer el render y mirad qué pasa
+   Lo que va entre barra-asterisco y asterisco-barra es un comentario: no hace nada */
+
+
+/* 1. Los títulos: h2 son los ##, h3 los ###
+   (si cambiáis de tema en _quarto.yml, revisad este color: con un tema oscuro no se vería) */
+h2, h3 {
+  color: #2c3e50;                     /* azul oscuro. PRUEBA: cambiadlo, p.ej. a #b22222 */
+}
+
+
+/* 2. Una línea debajo de los ## */
+main.content h2,
+#quarto-document-content h2,
+h2.anchored {
+  border-bottom: 2px solid #7A1F2B !important;
+}
+
+/* 3. El texto (p son los párrafos; ul y ol, las listas) */
+p, ul, ol {
+  text-align: justify;                /* alineado a los dos lados. PRUEBA: left */
+}
+
+
+/* 4. Vuestras clases (empiezan por un punto). En el .qmd:  [este texto]{.subrayado-naranjita} */
+.subrayado-naranjita {
+  background-color: #fde3c8;          /* fondo naranja claro, como un subrayador */
+}
+
+.fuente {
+  font-size: 0.8em;                   /* más pequeño */
+  color: gray;
+}
+
+
+
+/* 6. El índice (la tabla de contenidos de la izquierda) */
+#toc-title {                          /* el título "En esta página" */
+  color: #7A1F2B;
+  font-weight: 700;
+  text-transform: uppercase;
+  border-bottom: 2px solid #7A1F2B;
+}
+
+#TOC .nav-link {                      /* cada apartado */
+  color: #2c3e50;
+  text-align: left;                   /* que no salga justificado */
+  transition: background-color 0.2s, color 0.2s;
+}
+
+#TOC .nav-link:hover {                /* al pasar el ratón */
+  background-color: #f6e3df;
+  color: #7A1F2B;
+}
+
+#TOC .nav-link.active {               /* el apartado en el que estás */
+  background-color: #7A1F2B;
+  color: white !important;
+  font-weight: 600;
+}
+
+#TOC ul ul .nav-link {                /* los subapartados (###), más pequeños */
+  font-size: 0.82em;
+  padding-left: 1.4em;
+}
+
+/* 7. La barra de navegación: enlaces activos y al pasar el ratón */
+#quarto-header .navbar-nav .nav-link {          /* todos los botones de la barra */
+  color: rgba(255, 255, 255, 0.85) !important;  /* blanco un poco transparente */
+}
+
+#quarto-header .navbar-nav .nav-link:hover,
+#quarto-header .navbar-nav .nav-link:focus {    /* al pasar el ratón */
+  color: #ffffff !important;                    /* blanco puro */
+  background-color: rgba(255, 255, 255, 0.12);  /* fondo blanco muy suave */
+  border-radius: 4px;
+}
+
+#quarto-header .navbar-nav .nav-link.active {   /* la página en la que estás */
+  color: #ffffff !important;
+  font-weight: 600;
+  border-bottom: 2px solid #ffffff;             /* rayita blanca debajo */
+}
+
+#quarto-header .navbar-brand,
+#quarto-header .navbar-brand .navbar-title {
+  color: #ffffff !important;                    /* blanco */
+}
+
+#quarto-header .navbar-brand:hover .navbar-title,
+#quarto-header .navbar-brand:focus .navbar-title {
+  color: #f3d6da !important;                    /* rosado claro al pasar el ratón */
+}

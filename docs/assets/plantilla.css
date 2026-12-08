@@ -1,0 +1,26 @@
+/* plantilla.css: ajustes de la plantilla. No hace falta que lo miréis ni lo toquéis.
+   Vuestro CSS es my_estilos.css (se aplica después de este, así que lo vuestro manda) */
+
+/* el logo de la barra de navegación (navbar: logo: en _quarto.yml):
+   en blanco (el logo es negro y la barra oscura), 36px de alto y separado del título */
+.navbar-brand .navbar-logo {
+  filter: invert(1);
+  max-height: 36px;
+}
+.navbar-brand.navbar-brand-logo {
+  margin-right: 1em;
+}
+@media (max-width: 991px) {     /* en el móvil: más pequeño y más cerca del título */
+  .navbar-brand .navbar-logo {
+    max-height: 30px;
+  }
+  .navbar-brand.navbar-brand-logo {
+    margin-right: 0.5em;
+    flex-shrink: 0;
+  }
+}
+
+/* las imágenes, con las esquinas un poco redondeadas */
+img {
+  border-radius: 4px;
+}

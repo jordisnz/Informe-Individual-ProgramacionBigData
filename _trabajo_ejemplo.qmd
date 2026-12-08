@@ -1,0 +1,440 @@
+---
+title: "Evolución y Análisis Deuda Pública Europea"   #- CAMBIALO !!!
+description: |
+  Análisis temporal de la deuda pública de los paises europeos relacionando dicha variable con la renta y el crecimiento económico
+author:                                       #- CAMBIALO !!! vuestros nombres (individual: solo el tuyo)
+  - name: Jordi Sanz Garcia
+    affiliation: Universitat de València
+  - name: Alejandro Giménez Llopis
+    affiliation: Universitat de València
+  - name: Álvaro Férnadez Ibáñez
+    affiliation: Universitat de València
+  - name: Joan Gironés Barberá
+    affiliation: Universitat de València
+date: 2026-12-4                              #- CAMBIALO !!! (formato YYYY-MM-DD)
+title-block-banner: true                      #- {true, false}
+toc-location: left                            #- el índice a la izquierda {left, right}
+---
+
+<!-- esto es un ejemplo: cambiadlo por vuestro trabajo, pero mantened la estructura:
+     resumen, introducción, datos, resultados, conclusiones y bibliografía -->
+
+## Resumen
+
+Se compara la edad a la que los jóvenes se van de casa de sus padres en los países europeos y se mira si
+tiene que ver con lo que les cuesta la vivienda. Con datos de Eurostat de 2024, los jóvenes
+españoles se van de casa con 30 años, 8 más que los suecos. Pero, en los países donde se van más tarde
+hay **menos** jóvenes que gasten más del 40 % de su renta en vivienda: claro, el que sigue en casa de sus padres no
+paga alquiler.
+
+
+## Introducción
+
+Los jóvenes españoles se van de casa muy tarde, y muchas veces se dice que la culpa es de lo cara
+que está la vivienda. Las preguntas de este trabajo son dos:
+
+1. ¿A qué edad se van de casa los jóvenes en cada país europeo?
+2. ¿En los países donde se van más tarde tienen los jóvenes más problemas para pagar la vivienda?
+
+::: {.callout-tip}
+## Las preguntas
+Mejor una o dos preguntas concretas, que se puedan contestar con datos, que un tema muy general
+("los jóvenes y la vivienda").
+:::
+
+
+## Datos
+
+Se usan tres tablas de [Eurostat](https://ec.europa.eu/eurostat):
+
+- [`yth_demo_030`](https://ec.europa.eu/eurostat/databrowser/view/yth_demo_030/default/table): la edad media a la que los jóvenes se van de casa de sus padres, por sexo (Eurostat, 2026a);
+- [`ilc_lvho07a`](https://ec.europa.eu/eurostat/databrowser/view/ilc_lvho07a/default/table): el % de jóvenes de 16 a 29 años que viven en hogares que gastan más del 40 % de su
+  renta en vivienda, lo que Eurostat llama "sobrecarga por los gastos de vivienda" (Eurostat, 2026b);
+- [`prc_ppp_ind`](https://ec.europa.eu/eurostat/databrowser/view/prc_ppp_ind/default/table): el nivel de precios de la vivienda (con el agua, la luz y el gas) de cada país,
+  con la media de la UE igual a 100 (Eurostat, 2026c).
+
+Se descargaron con el paquete `eurostat` (Lahti et al., 2017) y se guardó una copia en la carpeta `datos/`,
+para que la web no dependa de la conexión con Eurostat^[El script con el que se descargaron está
+en `datos/00_descargar_datos.R`.].
+
+::: {.column-margin}
+Los datos, ya descargados, en la carpeta `datos/`.
+:::
+
+```{r}
+#| label: datos
+library(tidyverse)
+
+emancipacion <- read_csv("./datos/eurostat_emancipacion.csv")
+sobrecarga <- read_csv("./datos/eurostat_sobrecarga_vivienda.csv")
+precios <- read_csv("./datos/eurostat_precios_vivienda.csv")
+
+#- 2024, total de los dos sexos, sin la media de la UE; y junto las dos tablas
+#- (las dos tablas tienen los datos por sexo: T es el total, M los hombres y F las mujeres)
+paises <- emancipacion |>
+  filter(sexo == "T", year == 2024, geo != "EU27_2020") |>
+  inner_join(sobrecarga |> filter(year == 2024), by = c("geo", "sexo", "year")) |>
+  inner_join(precios, by = c("geo", "year"))
+
+edad_es <- paises |> filter(geo == "ES") |> pull(edad)
+```
+
+Quedan `r nrow(paises)` países con los tres datos.
+
+
+## Resultados
+
+### ¿A qué edad se van de casa?
+
+```{r}
+#| label: fig-edad
+#| fig-cap: "Edad media a la que los jóvenes se van de casa de sus padres (2024)"
+#| fig-height: 7
+paises |>
+  ggplot(aes(x = edad, y = reorder(pais, edad), fill = geo == "ES")) +
+  geom_col(show.legend = FALSE) +
+  scale_fill_manual(values = c("grey70", "#e67e22")) +
+  labs(x = "Años", y = NULL, caption = "Fuente: Eurostat (yth_demo_030)") +
+  theme_minimal()
+```
+
+Las diferencias son grandes (@fig-edad): en Finlandia, Dinamarca y Suecia los jóvenes se van de
+casa con unos 22 años; en Croacia, Eslovaquia, Grecia o Italia, con más de 30. En España, con
+[`r edad_es` años]{.subrayado-naranjita}.
+
+### ¿Tiene que ver con la vivienda?
+
+Se puede ver con un gráfico y con una tabla (en pestañas).
+
+::: {.panel-tabset}
+
+## Gráfico
+
+```{r}
+#| label: fig-vivienda
+#| fig-cap: "Gastos de vivienda y edad de emancipación de los jóvenes (2024)"
+#- la recta de regresión (la estimo para poner la ecuación y el R² en el gráfico)
+modelo <- lm(edad ~ sobrecarga, data = paises)
+coefs <- coef(modelo)
+num <- function(x, dec) format(round(x, dec), nsmall = dec, decimal.mark = ",")   #- números con coma decimal
+ecuacion <- paste0("edad = ", num(coefs[1], 1), " - ", num(abs(coefs[2]), 2), " × sobrecarga\n",
+                   "R² = ", num(summary(modelo)$r.squared, 2))
+
+paises |>
+  ggplot(aes(x = sobrecarga, y = edad)) +
+  geom_smooth(method = "lm", se = FALSE, color = "grey70") +
+  annotate("text", x = 10, y = 32, label = ecuacion, hjust = 0, size = 3.5, color = "grey30") +
+  geom_point(aes(color = geo == "ES"), size = 3, show.legend = FALSE) +
+  geom_text(aes(label = geo), vjust = -0.8, size = 3) +
+  scale_color_manual(values = c("steelblue", "#e67e22")) +
+  labs(x = "% de jóvenes (16-29) que gastan más del 40 % de su renta en vivienda",
+       y = "Edad media a la que se van de casa",
+       caption = "Fuente: Eurostat (yth_demo_030 e ilc_lvho07a)") +
+  theme_minimal()
+```
+
+## Tabla
+
+```{r}
+#| label: tbl-vivienda
+#| tbl-cap: "Los 5 países donde los jóvenes se van de casa antes, los 5 donde se van más tarde y España (2024)"
+tabla <- bind_rows(slice_min(paises, edad, n = 5),
+                   slice_max(paises, edad, n = 5),
+                   filter(paises, geo == "ES")) |>
+  distinct() |>                                   #- x si España ya estuviera entre los 5 últimos
+  arrange(edad) |>
+  mutate(bandera = recode(geo, EL = "GR", UK = "GB")) |>   #- Eurostat usa EL y UK; las banderas GR y GB
+  select(bandera, pais, edad, sobrecarga)
+
+#- con el pkg gt: banderas, colores y España resaltada
+tabla |>
+  gt::gt() |>
+  gt::fmt_flag(columns = bandera) |>
+  gt::fmt_number(columns = c(edad, sobrecarga), decimals = 1) |>
+  gt::data_color(columns = sobrecarga, palette = c("white", "#e67e22")) |>
+  gt::tab_style(style = list(gt::cell_text(weight = "bold"), gt::cell_fill(color = "#fdf2e9")),
+                locations = gt::cells_body(columns = c(bandera, pais, edad), rows = pais == "Spain")) |>
+  gt::cols_label(bandera = "", pais = "País", edad = "Edad de emancipación",
+                 sobrecarga = "% de jóvenes con sobrecarga")
+```
+
+[Fuente: Eurostat (yth_demo_030 e ilc_lvho07a)]{.fuente}
+
+## Interactivo
+
+Con `plotly::ggplotly()` un gráfico de ggplot se vuelve interactivo (pasa el ratón por encima de
+los puntos).
+
+```{r}
+#| label: plotly
+p_interactivo <- paises |>
+  ggplot(aes(x = edad, y = sobrecarga, text = pais)) +   #- text: lo que sale al pasar el ratón
+  geom_point(aes(color = geo == "ES"), size = 3, show.legend = FALSE) +
+  geom_text(aes(label = geo), nudge_y = 1.2, size = 3) +   #- las siglas, un poco por encima (plotly no hace caso de vjust)
+  scale_color_manual(values = c("steelblue", "#e67e22")) +
+  labs(x = "Edad media a la que se van de casa", y = "% de jóvenes con sobrecarga") +
+  theme_minimal()
+
+plotly::ggplotly(p_interactivo, tooltip = c("text", "x", "y"))
+```
+
+:::
+
+Se esperaba que donde los jóvenes se van más tarde hubiese más jóvenes con problemas para pagar la
+vivienda, pero no (@fig-vivienda y @tbl-vivienda): en Dinamarca o Noruega, donde se van muy pronto, muchos jóvenes gastan más del 40 % de su renta en vivienda; en
+España, solo el `r paises$sobrecarga[paises$geo == "ES"]` %.
+
+::: {.callout-note}
+## cuidado!!!
+La sobrecarga de los jóvenes españoles es baja porque no se han ido de casa. Con estos datos no se
+puede saber si se quedan en casa porque la vivienda es cara; para eso habría que mirar, por ejemplo,
+el precio de los alquileres.
+:::
+
+### Un modelo de regresión
+
+La recta del @fig-vivienda es una regresión lineal: `lm(edad ~ sobrecarga)`. Pero la sobrecarga no
+mide lo cara que es la vivienda, así que se añade el nivel de precios de la vivienda de cada país. Y
+como los datos están también por sexo, en un tercer modelo se añade una variable *dummy* (vale 1 para
+las mujeres y 0 para los hombres):
+
+```{r}
+#| label: modelos
+modelo_precios <- lm(edad ~ sobrecarga + precios, data = paises)
+
+#- hombres y mujeres de cada país: 2 filas por país
+por_sexo <- emancipacion |>
+  filter(sexo %in% c("M", "F"), year == 2024, geo != "EU27_2020") |>
+  inner_join(sobrecarga, by = c("geo", "sexo", "year")) |>
+  inner_join(precios, by = c("geo", "year")) |>
+  mutate(mujer = if_else(sexo == "F", 1, 0))   #- la dummy
+
+modelo_sexo <- lm(edad ~ sobrecarga + precios + mujer, data = por_sexo)
+```
+
+Con `modelsummary::modelsummary()` salen los tres modelos en una tabla, como en los artículos:
+
+```{r}
+#| label: tbl-modelo
+#| tbl-cap: "Regresión lineal: edad a la que los jóvenes se van de casa (2024)"
+modelsummary::modelsummary(list("(1)" = modelo, "(2)" = modelo_precios, "(3) por sexo" = modelo_sexo),
+                           coef_rename = c("(Intercept)" = "Constante", "sobrecarga" = "Sobrecarga (%)",
+                                           "precios" = "Nivel de precios (UE = 100)", "mujer" = "Mujer"),
+                           gof_map = c("nobs", "r.squared"),
+                           stars = TRUE)
+```
+
+En la @tbl-modelo:
+
+- Parece que donde hay más jóvenes con sobrecarga, los jóvenes se van de casa antes. Pero podría
+  ser al revés: los que ya se han ido de casa son los que pagan alquiler o hipoteca, así que la
+  sobrecarga sería más una consecuencia de irse de casa que una causa. En España casi todos siguen
+  en casa de sus padres y, por eso, casi ninguno tendría ese gasto.
+- El nivel de precios también tiene signo negativo: parece que donde la vivienda es más cara (los
+  países nórdicos), los jóvenes se van **antes**. Podría ser porque el índice mide lo cara que es
+  la vivienda, pero no la compara con lo que se gana: en los países ricos la vivienda es cara, pero
+  los sueldos también son altos. Seguramente el índice está recogiendo sobre todo lo rico que es
+  cada país; habría que comparar los precios con la renta.
+- Con la misma sobrecarga y los mismos precios, parece que las mujeres se van de casa
+  `r num(abs(coef(modelo_sexo)["mujer"]), 1)` años antes que los hombres. Podría tener que ver con
+  que se emparejan antes, y muchas veces con hombres algo mayores.
+- El R² pasa de `r num(summary(modelo)$r.squared, 2)` a
+  `r num(summary(modelo_sexo)$r.squared, 2)`: los modelos parecen explicar algo más, pero sigue
+  quedando mucho sin explicar. Podrían influir otras cosas, como la tradición familiar, el paro
+  juvenil o las ayudas a los jóvenes.
+
+::: {.callout-note}
+## cuidado!!!
+Que haya relación no quiere decir que una cosa cause la otra. Además, en el modelo 3 cada país sale
+dos veces (hombres y mujeres), así que las observaciones no son independientes: en un trabajo de
+verdad habría que tenerlo en cuenta.
+:::
+
+### La evolución en España
+
+```{r}
+#| label: fig-evolucion
+#| fig-cap: "Edad media a la que los jóvenes se van de casa de sus padres"
+emancipacion |>
+  filter(sexo == "T", geo %in% c("ES", "EU27_2020", "SE")) |>
+  mutate(geo = recode(geo, ES = "España", EU27_2020 = "UE-27", SE = "Suecia")) |>
+  ggplot(aes(x = year, y = edad, color = geo)) +
+  geom_line(linewidth = 1) +
+  labs(x = NULL, y = "Años", color = NULL, caption = "Fuente: Eurostat (yth_demo_030)") +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+En España la edad de emancipación bajó hasta 2008 y, desde la crisis, no ha dejado de subir: ya
+llega a los 30 años (@fig-evolucion).
+
+
+### España: la edad de emancipación y la vivienda, año a año
+
+Por último, los dos datos en el mismo gráfico, pero solo para España: cada punto es un año y la línea
+los une en orden.
+
+```{r}
+#| label: fig-espana
+#| fig-cap: "España: edad de emancipación y gastos de vivienda de los jóvenes, año a año"
+espana <- emancipacion |>
+  filter(geo == "ES", sexo == "T") |>
+  inner_join(sobrecarga |> filter(geo == "ES"), by = c("geo", "sexo", "year")) |>
+  arrange(year)                                   #- geom_path() une los puntos en el orden de las filas
+
+espana |>
+  ggplot(aes(x = edad, y = sobrecarga)) +
+  geom_path(color = "grey60", arrow = arrow(length = unit(0.25, "cm"))) +
+  geom_point(aes(color = year), size = 2) +
+  geom_text(aes(label = year), vjust = -0.9, size = 2.5, color = "grey30") +
+  scale_color_viridis_c(guide = "none") +
+  labs(x = "Edad media a la que se van de casa",
+       y = "% de jóvenes (16-29) que gastan\nmás del 40 % de su renta en vivienda",
+       caption = "Fuente: Eurostat (yth_demo_030 e ilc_lvho07a)") +
+  theme_minimal()
+```
+
+::: {.callout-tip}
+## `geom_path()` vs `geom_line()`
+`geom_line()` une los puntos por orden de x; `geom_path()`, en el orden de las filas. Por eso antes
+se ordena por año con `arrange(year)`.
+:::
+
+En el @fig-espana se ve lo mismo que entre países, pero a lo largo del tiempo: hasta 2008 (el
+*boom*) los jóvenes se iban de casa algo antes y cada vez más gastaban mucho en vivienda; desde 2014
+se van cada vez más tarde y la sobrecarga baja.
+
+## Extra: tablas, gráficos y mapas más vistosos
+
+::: {.callout-note}
+## Extra
+Esto no hace falta que esté en vuestro trabajo: son ideas por si queréis que la web sea más
+vistosa.
+:::
+
+### Una tabla interactiva
+
+Con `DT::datatable()` se puede ordenar la tabla por cualquier columna y buscar un país.
+
+```{r}
+#| label: dt
+paises |>
+  select(pais, edad, sobrecarga) |>
+  arrange(desc(edad)) |>
+  DT::datatable(rownames = FALSE,
+                colnames = c("País", "Edad de emancipación", "% de jóvenes con sobrecarga"),
+                options = list(pageLength = 10))
+```
+
+### Una tabla con minigráficos
+
+Con el pkg `gtExtras` se puede poner un pequeño gráfico en cada fila; aquí, la evolución de la edad
+de emancipación desde 2010 en los 10 países donde los jóvenes se van más tarde.
+
+```{r}
+#| label: tbl-minigraficos
+#| tbl-cap: "Edad de emancipación: los 10 países donde los jóvenes se van más tarde y su evolución desde 2010"
+emancipacion |>
+  filter(sexo == "T", geo %in% paises$geo, year >= 2010, year <= 2024) |>
+  arrange(year) |>
+  group_by(pais) |>
+  summarise(edad_2024 = last(edad),
+            evolucion = list(edad)) |>          #- la serie de cada país (para el minigráfico)
+  slice_max(edad_2024, n = 10) |>
+  gt::gt() |>
+  gtExtras::gt_plt_sparkline(evolucion, same_limit = FALSE) |>
+  gt::fmt_number(columns = edad_2024, decimals = 1) |>
+  gt::cols_label(pais = "País", edad_2024 = "Edad en 2024", evolucion = "Evolución 2010-2024")
+```
+
+### Un mapa
+
+Con pestañas: el mapa de 2024 y, en la segunda, un *small multiple* (el mismo mapa para varios años, con `facet_wrap()`).
+
+::: {.panel-tabset}
+
+## 2024
+
+```{r}
+#| label: fig-mapa
+#| fig-cap: "Edad media a la que los jóvenes se van de casa de sus padres (2024)"
+#- las geometrías se descargan una sola vez (pkg eurostat) y se guardan en datos/
+#- x eso está comentado. Para volver a descargarlas, quita los #
+# eurostat::get_eurostat_geospatial(resolution = "20", nuts_level = "0", year = 2024) |>
+#   select(geo, geometry) |>
+#   write_rds("./datos/geometrias_paises.rds")
+
+library(sf)
+geometrias <- read_rds("./datos/geometrias_paises.rds")
+
+geometrias |>
+  left_join(paises, by = "geo") |>
+  ggplot() +
+  geom_sf(aes(fill = edad), color = "white", linewidth = 0.2) +
+  scale_fill_viridis_c(option = "magma", direction = -1, na.value = "grey90") +
+  coord_sf(xlim = c(-25, 45), ylim = c(34, 72)) +
+  labs(fill = "Años", caption = "Fuente: Eurostat (yth_demo_030)") +
+  theme_void()
+```
+
+## Varios años
+
+```{r}
+#| label: fig-mapa-anyos
+#| fig-cap: "Edad media a la que los jóvenes se van de casa de sus padres (2009-2024)"
+#| fig-height: 6
+#- un mapa por año, con la misma escala de colores: así se pueden comparar
+emancipacion_anyos <- emancipacion |>
+  filter(sexo == "T", year %in% c(2009, 2012, 2015, 2018, 2021, 2024))
+
+geometrias |>
+  inner_join(emancipacion_anyos, by = "geo") |>
+  ggplot() +
+  #- el fondo: todos los países, en gris
+  geom_sf(data = geometrias, fill = "grey90", color = "white", linewidth = 0.1) +
+  geom_sf(aes(fill = edad), color = "white", linewidth = 0.1) +
+  scale_fill_viridis_c(option = "magma", direction = -1) +
+  coord_sf(xlim = c(-25, 45), ylim = c(34, 72)) +
+  facet_wrap(vars(year), ncol = 3) +
+  labs(fill = "Años", caption = "Fuente: Eurostat (yth_demo_030)") +
+  theme_void()
+```
+
+:::
+
+En el @fig-mapa se ve muy bien la diferencia entre el norte y el sur y el este de Europa. Y en el
+@fig-mapa-anyos, que en España y en Grecia cada vez se van de casa más tarde.
+
+## Conclusiones
+
+::: {.callout-important}
+Los jóvenes españoles se van de casa con 30 años, 8 más que los suecos.
+:::
+
+- Entre países hay casi 10 años de diferencia: los nórdicos se van de casa muy pronto y los del sur
+  y del este, muy tarde.
+- En los países donde los jóvenes se van de casa más tarde hay menos jóvenes que gasten más del 40 %
+  de su renta en vivienda: el que no se va de casa no paga alquiler.
+- Para saber si la vivienda cara retrasa la emancipación habría que añadir datos de precios.
+
+
+## Bibliografía
+
+<!-- las referencias se escriben a mano: en el texto, (Autor, año), y aquí el listado, por orden alfabético -->
+
+- Eurostat (2026a). *Estimated average age of young people leaving the parental household by sex* (`yth_demo_030`). <https://ec.europa.eu/eurostat/databrowser/view/yth_demo_030/default/table>. Datos descargados el 19 de noviembre de 2026.
+- Eurostat (2026b). *Housing cost overburden rate by age, sex and poverty status - EU-SILC survey* (`ilc_lvho07a`). <https://ec.europa.eu/eurostat/databrowser/view/ilc_lvho07a/default/table>. Datos descargados el 19 de noviembre de 2026.
+- Eurostat (2026c). *Purchasing power parities (PPPs), price level indices and real expenditures for ESA 2010 aggregates* (`prc_ppp_ind`). <https://ec.europa.eu/eurostat/databrowser/view/prc_ppp_ind/default/table>. Datos descargados el 19 de noviembre de 2026.
+- Lahti, L., Huovari, J., Kainu, M. y Biecek, P. (2017). Retrieval and analysis of Eurostat open data with the eurostat package. *The R Journal*, 9(1), 385-392. <https://doi.org/10.32614/RJ-2017-019>
+
+<br>
+
+::: {.callout-note collapse="true"}
+## Información sobre la sesión (pincha para verla)
+
+```{r}
+#| label: sesion
+#| echo: false
+sessioninfo::session_info()
+```
+:::

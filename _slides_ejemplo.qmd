@@ -1,0 +1,56 @@
+---
+#- para el trabajo INDIVIDUAL: borra este fichero y las 3 líneas de "Slides" en _quarto.yml
+title: "¿Cuándo se van de casa los jóvenes europeos?"   #- CAMBIALO !!!
+author: "Pepe Botika, Bufalo Bill y Sitting Bull"             #- CAMBIALO !!!
+date: 2026-12-15                                               #- CAMBIALO !!! (formato YYYY-MM-DD)
+format:
+  revealjs:
+    theme: simple                 #- {default, simple, dark, night, moon, serif, solarized, sky, beige, league, blood}
+    slide-number: c/t
+    transition: fade
+    width: 1600
+    height: 900
+    scrollable: true
+    footer: "Slides hechas con [Quarto](https://quarto.org/). Licencia [CC BY](https://creativecommons.org/licenses/by/4.0/deed.es). [Volver a la web](index.html)"
+    title-slide-attributes:
+      data-background-color: "#2c3e50"   #- color de fondo de la slide del título
+execute:
+  echo: false                   #- en las slides no se ve el código
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+emancipacion <- read_csv("./datos/eurostat_emancipacion.csv")
+```
+
+## La pregunta
+
+- ¿A qué edad se van de casa los jóvenes en cada país europeo?
+- ¿Tiene que ver con lo que les cuesta la vivienda?
+
+Cada `##` es una slide nueva.
+
+## La edad de emancipación
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5
+emancipacion |>
+  filter(sexo == "T", geo %in% c("ES", "EU27_2020", "SE")) |>
+  mutate(geo = recode(geo, ES = "España", EU27_2020 = "UE-27", SE = "Suecia")) |>
+  ggplot(aes(x = year, y = edad, color = geo)) +
+  geom_line(linewidth = 1.2) +
+  labs(x = NULL, y = "Años", color = NULL) +
+  theme_minimal(base_size = 18)
+```
+
+## Conclusiones {.smaller}
+
+::: {.incremental}
+- Los jóvenes españoles se van de casa con 30 años
+- 8 años más tarde que los suecos
+- Donde se van de casa más tarde, hay menos jóvenes que gasten más del 40 % de su renta en vivienda
+:::
+
+Con `{.incremental}` los puntos salen de uno en uno.

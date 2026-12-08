@@ -1,0 +1,67 @@
+#- configuración de la web: vale para todas las páginas (cada .qmd puede cambiar algo en su cabecera)
+
+#- BLOQUE 1: NO TOCAR ----------------------------------------------------------
+project:
+  type: website
+  output-dir: docs                #- la web se genera en docs/ (es lo que se publica en Github Pages)
+
+
+#- BLOQUE 2: has de cambiar algunas cosas (busca CAMBIALO !!!) ----------------
+website:
+  title: "Evolución y Análisis Deuda Pública Europea"                                 #- CAMBIALO !!!
+  navbar:
+    background: "#7A1F2B"
+    logo: imagenes/icono deuda bnn.png     #- el logo de la UV, a la izquierda de la barra (en blanco: lo hace plantilla.css)
+    left:
+      - icon: house-door
+        href: index.html            #- index.html (y no .qmd): así sale solo la casita, sin texto
+    right:
+      - text: "Informe"
+        href: trabajo.qmd
+      - text: "Presentación"              #- para el trabajo INDIVIDUAL: borra estas 3 líneas
+        href: slides.qmd
+        target: _blank
+      - icon: github
+        href: "https://github.com/jordisnz"               #- CAMBIALO !!!
+      - icon: envelope
+        href: "sanzgar8@alumni.uv.es"               #- CAMBIALO !!!
+  page-footer:
+    left: "© 2026 Jordi Sanz, Alejandro Giménez, Álvaro Fernández y Joan Gironés"  #- CAMBIALO !!! vuestros nombres
+    center: "Hecho con [Quarto](https://quarto.org)"
+    right: "[Web de la asignatura](https://perezp44.github.io/intro-ds-26-27-web/)"
+    background: "#7A1F2B"
+  #favicon: imagenes/favicon.jpeg  #- el icono de la pestaña del navegador
+
+
+#- BLOQUE 3: el aspecto. Puedes tocarlo, pero no hace falta ------------------
+format:
+  html:
+    theme: zephyr                 #- {cosmo, lux, minty, journal, sandstone, united, yeti, darkly ...}  https://bootswatch.com
+    css:
+      - assets/plantilla.css      #- ajustes de la plantilla (no hace falta tocarlo)
+      - assets/my_estilos.css     #- vuestro CSS (ábrelo, está explicado)
+    toc: true
+    toc-title: "ÍNDICE"
+    code-fold: show               #- {show, true, false}
+    code-tools: true
+    code-copy: true
+    code-overflow: wrap
+    lightbox: true                #- al pinchar en una imagen se agranda
+    callout-icon: false           #- los callouts sin icono
+    link-external-newwindow: true #- los links se abren en otra pestaña
+    fig-align: center
+
+lang: es
+license: "CC BY"                #- la licencia del trabajo: sale al final de cada página
+crossref:
+  fig-title: "Gráfico"            #- (por defecto "Figura")
+  fig-prefix: "Gráfico"
+  tbl-title: "Tabla"
+
+
+#- BLOQUE 4: opciones de los chunks. Mejor no tocarlo ------------------------
+execute:
+  echo: true
+  message: false
+  warning: false
+  #freeze: auto                   #- des-comentar cuando estéis tuneando la web (para que no se ejecute todo cada vez)

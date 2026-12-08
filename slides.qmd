@@ -1,0 +1,20 @@
+---
+#- para el trabajo INDIVIDUAL: borra este fichero y las 3 líneas de "Slides" en _quarto.yml
+title: "Evolución y Análisis Deuda Pública Europea"   #- CAMBIALO !!!
+author: "Jordi Sanz, Alejandro Giménez, Álvaro Ibañez, y Joan Gironés"             #- CAMBIALO !!!
+date: 2026-12-4                                               #- CAMBIALO !!! (formato YYYY-MM-DD)
+format:
+  revealjs:
+    theme: simple                 #- {default, simple, dark, night, moon, serif, solarized, sky, beige, league, blood}
+    slide-number: c/t
+    transition: fade
+    width: 1600
+    height: 900
+    scrollable: true
+    footer: "Slides hechas con [Quarto](https://quarto.org/). Licencia [CC BY](https://creativecommons.org/licenses/by/4.0/deed.es). [Volver a la web](index.html)"
+    title-slide-attributes:
+      data-background-color: "#7A1F2B"   #- color de fondo de la slide del título
+execute:
+  echo: false                   #- en las slides no se ve el código
+---
+
